@@ -4,9 +4,9 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/aospa_malbec.mk
+    $(LOCAL_DIR)/uwu_malbec.mk
 
 COMMON_LUNCH_CHOICES := \
-    aospa_malbec-cp2a-user \
-    aospa_malbec-cp2a-userdebug \
-    aospa_malbec-cp2a-eng
+    uwu_malbec-cp2a-user \
+    uwu_malbec-cp2a-userdebug \
+    uwu_malbec-cp2a-eng

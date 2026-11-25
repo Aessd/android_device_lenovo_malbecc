@@ -13,18 +13,25 @@ TARGET_NO_TELEPHONY := true
 # Inherit from malbec device
 $(call inherit-product, device/lenovo/malbec/device.mk)
 
-# Inherit from the AOSPA configuration.
-TARGET_USES_BLUR := true
-TARGET_USES_PENGUIN_LATINIME := true
+# Device type
+# Select from phone, tablet, or foldable.
+UWU_DEVICE_TYPE := tablet
 
-$(call inherit-product, vendor/aospa/target/product/aospa-target.mk)
+# Whether the device supports telephony
+# Select from true or false.
+UWU_SUPPORTS_TELEPHONY := false
+
+# OPTIONAL: Device maintainer
+UWU_MAINTAINER := Aessd
+
+$(call inherit-product, vendor/uwu/config/common.mk)
 
 # Settings
 PRODUCT_PACKAGES += \
     qti-telephony-utils \
     qti_telephony_utils.xml
 
-PRODUCT_NAME := aospa_malbec
+PRODUCT_NAME := uwu_malbec
 PRODUCT_DEVICE := malbec
 PRODUCT_MANUFACTURER := Lenovo
 PRODUCT_BRAND := Lenovo
