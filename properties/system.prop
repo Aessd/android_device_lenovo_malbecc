@@ -7,7 +7,7 @@
 persist.vendor.cne.feature=1
 
 # Device
-ro.product.marketname=Lenovo Idea Tab Pro 2
+ro.product.marketname=LenovoTab XiaoXin Pro 13
 ro.product.mod_device=malbec_global
 
 # HWUI
