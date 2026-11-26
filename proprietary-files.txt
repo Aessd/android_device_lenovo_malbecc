@@ -1,4 +1,4 @@
-# Unpinned blobs from TB390FU-user 16 BQ2A.250610.001-BP2A.250605.031.A3 18.0.10.061_260316 release-keys
+# Unpinned blobs from TB376FC-user 16 BQ2A.250610.001-BP2A.250605.031.A3 2.0.10.485_261028 release-keys
 
 # ACDB
 vendor/etc/acdbdata/IDP_UPD/IDP_UPD_acdb_cal.acdb
@@ -1190,6 +1190,10 @@ vendor/lib64/vendor.qti.hardware.iop@1.0.so
 vendor/lib64/vendor.qti.hardware.iop@2.0.so
 
 # Power
+vendor/bin/hw/android.hardware.power-service
+vendor/etc/init/android.hardware.power-service.rc
+vendor/etc/init/poweropt-service.rc
+vendor/etc/vintf/manifest/power.xml
 vendor/etc/vintf/manifest/vendor.qti.hardware.power.powermodule.xml
 vendor/lib64/vendor.qti.hardware.power.powermodule-V1-ndk.so
 
@@ -1933,7 +1937,7 @@ vendor/etc/aidl/le_audio/aidl_audio_set_configurations.bfbs
 vendor/etc/aidl/le_audio/aidl_audio_set_configurations.json
 vendor/etc/aidl/le_audio/aidl_audio_set_scenarios.bfbs
 vendor/etc/aidl/le_audio/aidl_audio_set_scenarios.json
-vendor/etc/assets/lrootfs-20260303.tgz
+vendor/etc/assets/lrootfs-20260817.tgz
 vendor/etc/assets/usrimg
 vendor/etc/bpf/qmsUidStats.o
 vendor/etc/data/dsi_config.xml
@@ -2827,7 +2831,7 @@ vendor/lib64/vendor.lenovo.hardware.hyperschedule-V2-ndk.so
 vendor/lib64/vendor.lenovo.hardware.keyboard-V3-ndk_platform.so
 vendor/lib64/vendor.lenovo.hardware.misc-V1-ndk.so
 vendor/lib64/vendor.lenovo.hardware.performance-V1-ndk.so
-vendor/lib64/vendor.lenovo.hardware.touchscreen-V4-ndk.so
+vendor/lib64/vendor.lenovo.hardware.touchscreen-V5-ndk.so
 vendor/lib64/vendor.lenovo.hardware.usb-V2-ndk.so
 vendor/lib64/vendor.libdpmctmgr.so
 vendor/lib64/vendor.libdpmfdmgr.so
