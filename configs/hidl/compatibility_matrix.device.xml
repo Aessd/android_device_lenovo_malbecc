@@ -87,7 +87,7 @@
     </hal>
     <hal format="aidl" optional="true">
         <name>vendor.lenovo.hardware.touchscreen</name>
-        <version>1-4</version>
+        <version>1-5</version>
         <interface>
             <name>ITouchscreen</name>
             <instance>default</instance>
