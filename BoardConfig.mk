@@ -213,7 +213,7 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor \
 			      device/qcom/sepolicy/generic/privat
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/public
 
-VENDOR_SECURITY_PATCH := 2026-05-05
+VENDOR_SECURITY_PATCH := 2026-09-05
 
 # Verified boot
 BOARD_AVB_ENABLE := true
