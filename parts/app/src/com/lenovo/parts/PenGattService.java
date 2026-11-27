@@ -40,6 +40,9 @@ final class PenGattService {
     private static final long RETRY_MS = 3000;
     private static final long BATTERY_POLL_MS = 60000;
     private static final String HINT = "validated_pen_address";
+    private static final String[] PEN_NAMES = { "moto pen pro", "lenovo tab pen plus" };
+    private static final java.util.regex.Pattern PEN_NAME =
+            java.util.regex.Pattern.compile("(?i)\\bpen\\b");
     private static PenGattService sInstance;
     private final Context mContext;
     private final SharedPreferences mPrefs;
@@ -174,14 +177,21 @@ final class PenGattService {
         String hint = mPrefs.getString(HINT, null);
         BluetoothDevice selected = null;
         boolean hintBonded = false;
-        for (BluetoothDevice device : adapter.getBondedDevices()) {
+        java.util.Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+        for (BluetoothDevice device : bonded) {
             if (device.getAddress().equals(hint)) {
                 selected = device;
                 hintBonded = true;
                 break;
             }
-            String name = device.getName();
-            if (name != null && name.equalsIgnoreCase("moto pen pro")) selected = device;
+        }
+        if (selected == null) {
+            for (BluetoothDevice device : bonded) {
+                if (isPenName(device.getName())) {
+                    selected = device;
+                    break;
+                }
+            }
         }
         if (hint != null && !hintBonded) mPrefs.edit().remove(HINT).apply();
         if (selected == null) {
@@ -199,6 +209,14 @@ final class PenGattService {
         } else {
             armTimeout(mGatt, mGeneration);
         }
+    }
+
+    private static boolean isPenName(String name) {
+        if (name == null) return false;
+        for (String known : PEN_NAMES) {
+            if (known.equalsIgnoreCase(name)) return true;
+        }
+        return PEN_NAME.matcher(name).find();
     }
 
     private void armTimeout(BluetoothGatt gatt, long generation) {

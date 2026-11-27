@@ -424,24 +424,49 @@ int OpenNamedInput(const char* target_name) {
     return result;
 }
 
+// The HID component name carries the marketing name of the pen ("moto pen
+// pro", "Lenovo Tab Pen Plus", ...), so match the node by its Bluetooth
+// vendor/product pair and the stable "Consumer Control" component suffix.
 int OpenPenConsumer() {
-    int fd = OpenNamedInput("moto pen pro Consumer Control");
-    if (fd < 0) return -1;
-    char name[256] = {};
-    input_id id{};
-    if (ioctl(fd, EVIOCGNAME(sizeof(name)), name) < 0
-            || std::strcmp(name, "moto pen pro Consumer Control") != 0
-            || ioctl(fd, EVIOCGID, &id) < 0
-            || id.bustype != BUS_BLUETOOTH || id.vendor != 0x17ef || id.product != 0x617f) {
-        close(fd);
+    DIR* directory = opendir("/dev/input");
+    if (directory == nullptr) {
         return -1;
     }
-    if (ioctl(fd, EVIOCGRAB, 1) < 0) {
-        PLOG(WARNING) << "Unable to own pen consumer gestures";
+
+    int result = -1;
+    dirent* entry;
+    while ((entry = readdir(directory)) != nullptr) {
+        if (std::strncmp(entry->d_name, "event", 5) != 0) {
+            continue;
+        }
+
+        char path[64];
+        std::snprintf(path, sizeof(path), "/dev/input/%s", entry->d_name);
+        int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) {
+            continue;
+        }
+
+        char name[256] = {};
+        input_id id{};
+        if (ioctl(fd, EVIOCGNAME(sizeof(name)), name) >= 0
+                && ioctl(fd, EVIOCGID, &id) >= 0
+                && std::strstr(name, "Consumer Control") != nullptr
+                && id.bustype == BUS_BLUETOOTH && id.vendor == 0x17ef
+                && id.product == 0x617f) {
+            if (ioctl(fd, EVIOCGRAB, 1) < 0) {
+                PLOG(WARNING) << "Unable to own pen consumer gestures";
+                close(fd);
+                continue;
+            }
+            LOG(INFO) << "Opened pen consumer input " << path;
+            result = fd;
+            break;
+        }
         close(fd);
-        return -1;
     }
-    return fd;
+    closedir(directory);
+    return result;
 }
 
 int OpenHallInput() {
