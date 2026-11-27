@@ -92,4 +92,16 @@
             android:summary="@string/dolby_show_icon_summary"
             android:title="@string/dolby_show_icon_title" />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="category_app"
+        android:title="@string/category_app_title">
+        <androidx.preference.ListPreference
+            android:entries="@array/app_language_entries"
+            android:entryValues="@array/app_language_values"
+            android:key="app_language"
+            android:persistent="false"
+            android:summary="%s"
+            android:title="@string/app_language_title" />
+    </PreferenceCategory>
 </PreferenceScreen>

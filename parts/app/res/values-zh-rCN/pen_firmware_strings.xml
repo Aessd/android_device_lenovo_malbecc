@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pen_firmware_current">当前固件：%1$s</string>
+    <string name="pen_firmware_current_unknown">当前固件不可用</string>
+    <string name="pen_firmware_connect">请连接受支持的手写笔以检查更新。</string>
+    <string name="pen_firmware_check">检查更新</string>
+    <string name="pen_firmware_checking">正在检查更新…</string>
+    <string name="pen_firmware_latest">手写笔固件已是最新版本。</string>
+    <string name="pen_firmware_available">固件 %1$s 可用。无法在此处安装。</string>
+    <string name="pen_firmware_error">无法检查更新，请稍后重试。</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pen_refresh_cap_title">使用手写笔时限制为 120 Hz</string>
+    <string name="pen_refresh_active">手写笔显示模式限制已生效。其他系统限制可能会选择更低的刷新率。</string>
+    <string name="pen_refresh_within_limit">显示屏刷新率已等于或低于 120 Hz。</string>
+    <string name="pen_refresh_pending">正在等待显示刷新率变更。</string>
+    <string name="pen_refresh_unavailable">手写笔显示模式限制不可用，或无法确认其已解除。</string>
+    <string name="pen_refresh_cap_summary">手写笔靠近时，临时将 144 Hz 显示屏限制为 120 Hz；手写笔离开后解除限制。</string>
+    <string name="pen_palm_title">防误触</string>
+    <string name="pen_palm_provider">触摸屏防误触提供程序</string>
+    <string name="pen_palm_enabled">硬件防误触</string>
+    <string name="pen_palm_enabled_summary">使用触摸屏防误触模式。关闭后将恢复 Parts 接管前的模式。</string>
+    <string name="pen_palm_dynamic">动态防误触</string>
+    <string name="pen_palm_dynamic_summary">手写笔靠近时使用手写模式，全屏游戏时使用游戏模式，其他情况使用普通模式。已选择的手写应用始终使用手写模式。</string>
+    <string name="pen_palm_apps">受保护的手写应用</string>
+    <string name="pen_palm_apps_summary">当选定的应用位于前台时，使用手写笔防误触。</string>
+    <string name="pen_palm_checking">正在检查提供程序…</string>
+    <string name="pen_palm_applied">已应用并回读：%1$s</string>
+    <string name="pen_palm_inactive">策略未启用。提供程序报告：%1$s</string>
+    <string name="pen_palm_unavailable">提供程序不可用、不受支持或回读失败，无法确认已应用的模式。</string>
+    <string name="pen_palm_restore_pending">提供程序失败，正在等待恢复已捕获的模式。</string>
+    <string-array name="pen_palm_modes">
+        <item>普通</item>
+        <item>手写</item>
+        <item>游戏</item>
+    </string-array>
+</resources>

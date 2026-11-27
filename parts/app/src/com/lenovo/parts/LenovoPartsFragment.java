@@ -37,6 +37,7 @@ public final class LenovoPartsFragment extends SettingsBasePreferenceFragment
     private static final String KEY_DOLBY_ENABLED = "dolby_enabled";
     private static final String KEY_DOLBY_PROFILE = "dolby_profile";
     private static final String KEY_DOLBY_SHOW_ICON = "dolby_show_icon";
+    private static final String KEY_APP_LANGUAGE = "app_language";
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
 
@@ -53,6 +54,7 @@ public final class LenovoPartsFragment extends SettingsBasePreferenceFragment
         setupPreference(KEY_DOLBY_ENABLED);
         setupPreference(KEY_DOLBY_PROFILE);
         setupPreference(KEY_DOLBY_SHOW_ICON);
+        setupPreference(KEY_APP_LANGUAGE);
 
         refreshPreferences();
     }
@@ -123,6 +125,11 @@ public final class LenovoPartsFragment extends SettingsBasePreferenceFragment
             dolbyIcon.setChecked(DolbyMode.isIconEnabled(context.getContentResolver()));
         }
 
+        ListPreference language = findPreference(KEY_APP_LANGUAGE);
+        if (language != null) {
+            language.setEnabled(AppLanguage.isSupported());
+            language.setValue(AppLanguage.selection(context));
+        }
     }
 
     @Override
@@ -252,6 +259,8 @@ public final class LenovoPartsFragment extends SettingsBasePreferenceFragment
                 DolbyStatusNotification.updateNotification(context);
             }
             return success;
+        } else if (KEY_APP_LANGUAGE.equals(key)) {
+            return AppLanguage.set(context, (String) newValue);
         }
         return true;
     }

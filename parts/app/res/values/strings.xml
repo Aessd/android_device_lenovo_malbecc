@@ -18,6 +18,8 @@
     <string name="pen_battery_percent">%1$d%%</string>
     <string name="app_name">Lenovo Parts</string>
     <string name="app_summary">Device-specific Lenovo settings</string>
+    <string name="category_app_title">Application</string>
+    <string name="app_language_title">App language</string>
     <string name="category_folio_title">Smart cover</string>
     <string name="category_pen_title">Lenovo Pen</string>
     <string name="category_display_title">Force display</string>

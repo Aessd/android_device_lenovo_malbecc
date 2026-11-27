@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pen_tools_title">手写笔工具</string>
+    <string name="pen_ink">墨水模式</string>
+    <string name="pen_easy_jot">随手写</string>
+    <string name="pen_circle_search">圈选搜索</string>
+    <string name="pen_partial_screenshot">局部截屏</string>
+    <string name="pen_pointer">虚拟指针</string>
+    <string name="pen_magnifier">放大镜</string>
+    <string name="pen_remote">遥控器</string>
+    <string name="pen_close_tool">关闭</string>
+    <string name="pen_save_image">保存图片</string>
+    <string name="pen_save_pdf">保存 PDF</string>
+    <string name="pen_share_image">分享图片</string>
+    <string name="pen_share_pdf">分享 PDF</string>
+    <string name="pen_capture_failed">屏幕截图不可用，受保护的内容无法截取。</string>
+    <string name="pen_select_area">请先拖动以选择区域。</string>
+    <string name="pen_use_stylus">请用手写笔选择此工具。</string>
+    <string name="pen_provider_unavailable">此工具需要安装兼容的提供程序。</string>
+    <string name="pen_brush">画笔</string>
+    <string name="pen_pencil">铅笔</string>
+    <string name="pen_fountain">钢笔</string>
+    <string name="pen_marker">马克笔</string>
+    <string name="pen_eraser">橡皮擦</string>
+    <string name="pen_color">颜色</string>
+    <string name="pen_color_value">颜色 %1$d</string>
+    <string name="pen_width">粗细</string>
+    <string name="pen_width_value">笔迹粗细：%1$d dp</string>
+    <string name="pen_select">选择</string>
+    <string name="pen_lasso">套索</string>
+    <string name="pen_delete_selection">删除所选内容</string>
+    <string name="pen_duplicate_selection">复制所选内容</string>
+    <string name="pen_undo">撤销</string>
+    <string name="pen_redo">重做</string>
+    <string name="pen_corner_left_title">左下角手写笔滑动</string>
+    <string name="pen_corner_right_title">右下角手写笔滑动</string>
+    <string name="pen_held_note_title">用手写笔按键快速笔记</string>
+    <string name="pen_screen_off_title">息屏或锁屏时使用快速笔记</string>
+    <string name="pen_held_note_summary">按住主手写笔按键并点击屏幕。</string>
+    <string name="pen_handwriting_title">手写</string>
+    <string name="pen_handwriting_summary">在支持的文本框中，使用所选键盘的原生手写功能。</string>
+    <string name="pen_handwriting_settings_title">手写语言和键盘设置</string>
+    <string name="pen_hover_title">悬停指针</string>
+    <string name="pen_sound_title">书写音效</string>
+    <string name="pen_lost_alert_title">手写笔超出范围提醒</string>
+    <string name="pen_last_disconnected_title">上次断开连接</string>
+    <string name="pen_name_title">手写笔名称</string>
+    <string name="pen_guard_apps_title">手写笔边缘防误触应用</string>
+    <string name="pen_guard_apps_summary">在选定的应用中启用手写笔导航边缘防误触。留空则应用于所有应用。手指导航不受影响。</string>
+    <string name="pen_remote_summary">单击：下一个。双击：上一个。在相机模式下，按任意键均可拍照。仅支持兼容的应用；在不支持的应用中按键无效。</string>
+    <string name="pen_remote_unavailable">此应用中无法使用遥控功能。</string>
+    <string-array name="pen_corner_entries">
+        <item>无</item>
+        <item>随手写</item>
+        <item>截屏</item>
+        <item>快速笔记</item>
+    </string-array>
+    <string-array name="pen_remote_entries">
+        <item>关闭</item>
+        <item>音乐和视频</item>
+        <item>幻灯片和阅读</item>
+        <item>相机</item>
+    </string-array>
+</resources>

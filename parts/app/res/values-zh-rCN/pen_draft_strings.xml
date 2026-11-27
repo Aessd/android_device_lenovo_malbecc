@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pen_draft_title">已保存的绘图</string>
+    <string name="pen_draft_resume_ink">要继续您的绘图吗？继续后撤销历史将被重置。</string>
+    <string name="pen_draft_resume_jot">要继续您的绘图吗？其屏幕图像会私密保存在本设备上。继续后撤销历史将被重置。</string>
+    <string name="pen_draft_resume">继续</string>
+    <string name="pen_draft_start_new">开始新绘图</string>
+    <string name="pen_draft_discard">放弃草稿</string>
+    <string name="pen_draft_discard_message">要放弃这幅未保存的绘图及其私密屏幕图像吗？此操作无法撤销。</string>
+    <string name="pen_draft_failed">绘图无法保存或已达到上限。您仍可导出作品。</string>
+    <string name="pen_draft_corrupt">无法读取已保存的绘图。要开始新绘图并放弃已保存的副本吗？</string>
+    <string name="pen_draft_incomplete">上次会话可能有未保存的更改，且无法恢复。</string>
+    <string name="pen_draft_failure_title">绘图无法保存</string>
+    <string name="pen_draft_failure_notification">最近的更改可能缺失。打开绘图以查看已保存的副本。</string>
+</resources>
