@@ -185,7 +185,6 @@ on boot
 
     chmod 0666 /sys/class/power_supply/battery/charging_enabled
     chmod 0666 /sys/class/power_supply/battery/input_suspend
-    chmod 0777 /dev/block/sda1
     chmod 0666 /sys/class/power_supply/battery/battery_used
     chmod 0666 /sys/module/oem_bm_adsp_ulog/parameters/debug_enabled
 
