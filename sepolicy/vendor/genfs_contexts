@@ -16,10 +16,19 @@ genfscon sysfs /devices/virtual/touch/touch_dev/gesture_single_tap_state u:objec
 # FPS info
 genfscon sysfs /class/drm/card0/card0-sde-crtc-0/measured_fps    u:object_r:vendor_sysfs_graphics:s0
 
-# Info 
+# Info
 genfscon sysfs /kernel/hardware_info_to_dump/hardw_info u:object_r:vendor_sysfs_hardwareinfo:s0
 
+# Sensor info
+genfscon sysfs /devices/platform/product-device-info/info_gsensor u:object_r:sysfs_product_device_info:s0
+genfscon sysfs /devices/platform/product-device-info/info_gyro    u:object_r:sysfs_product_device_info:s0
+genfscon sysfs /devices/platform/product-device-info/info_hall    u:object_r:sysfs_product_device_info:s0
+genfscon sysfs /devices/platform/product-device-info/info_lsensor u:object_r:sysfs_product_device_info:s0
+genfscon sysfs /devices/platform/product-device-info/info_sar     u:object_r:sysfs_product_device_info:s0
+
+genfscon sysfs /devices/platform/soc/soc:lenovo_kb/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/soc:lenovo_kb u:object_r:sysfs_kb:s0
+genfscon sysfs /devices/platform/soc/soc:qcom,pmic_glink_log/soc:qcom,pmic_glink_log:bm_adsp_ulog/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc0/state u:object_r:vendor_sysfs_rproc_state:s0
 genfscon sysfs /devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc1/state u:object_r:vendor_sysfs_rproc_state:s0
 

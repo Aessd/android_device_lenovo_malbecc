@@ -12,4 +12,6 @@ hal_client_domain(system_app, hal_lenovotouchscreen)
 hal_client_domain(system_server, hal_lenovotouchscreen)
 hal_attribute_service(hal_lenovotouchscreen, hal_lenovotouchscreen_service)
 
+binder_call(system_app, hal_lenovotouchscreen_default)
+
 allow hal_lenovotouchscreen_default proc_lenovo_touchscreen:file rw_file_perms;
