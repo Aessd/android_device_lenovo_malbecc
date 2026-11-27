@@ -75,7 +75,11 @@ def fix_zui_notes(ctx: BlobFixupCtx, file: File, file_path: str, *args, **kwargs
 
 
 blob_fixups: blob_fixups_user_type = {
-    'vendor/etc/seccomp_policy/syshealthmon.policy': blob_fixup()
+    (
+        'vendor/etc/seccomp_policy/qesdksec.policy',
+        'vendor/etc/seccomp_policy/qsap_qapeservice.policy',
+        'vendor/etc/seccomp_policy/syshealthmon.policy',
+    ): blob_fixup()
         .add_line_if_missing('lseek: 1'),
 
     (
