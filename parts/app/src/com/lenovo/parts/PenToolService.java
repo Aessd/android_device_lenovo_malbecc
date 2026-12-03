@@ -31,7 +31,9 @@ import android.view.Display;
 import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.SurfaceControl;
 import android.view.View;
+import android.view.ViewRootImpl;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -145,17 +147,24 @@ public final class PenToolService extends Service implements PenActionRouter.Too
             mCapturePending = true;
             final int session = mSession;
             final ToolView view = mView;
-            view.setVisibility(View.INVISIBLE);
-            view.postOnAnimation(() -> view.postOnAnimation(() -> {
-                if (mClosed || session != mSession) return;
-                Bitmap bitmap = PenCapture.screen(Display.DEFAULT_DISPLAY);
-                if (bitmap == null) { fail(); return; }
-                if (mBackground != null) mBackground.recycle();
-                mBackground = bitmap;
-                mCapturePending = false;
-                mView.setVisibility(View.VISIBLE);
-                mView.invalidate();
-            }));
+            // Exclude our own overlay layer instead of hiding the view: hiding it for every
+            // capture made the magnifier blink and blocked the main thread with the screenshot.
+            ViewRootImpl root = view.getViewRootImpl();
+            final SurfaceControl excluded = root == null ? null : root.getSurfaceControl();
+            mIo.execute(() -> {
+                Bitmap bitmap = PenCapture.screen(Display.DEFAULT_DISPLAY, excluded);
+                mHandler.post(() -> {
+                    if (mClosed || session != mSession) {
+                        if (bitmap != null) bitmap.recycle();
+                        return;
+                    }
+                    if (bitmap == null) { mCapturePending = false; fail(); return; }
+                    if (mBackground != null) mBackground.recycle();
+                    mBackground = bitmap;
+                    mCapturePending = false;
+                    view.invalidate();
+                });
+            });
         }
         mView.invalidate();
         return true;

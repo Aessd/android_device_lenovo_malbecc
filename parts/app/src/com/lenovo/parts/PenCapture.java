@@ -16,6 +16,7 @@ import android.graphics.Canvas;
 import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.provider.MediaStore;
+import android.view.SurfaceControl;
 import android.view.WindowManagerGlobal;
 import android.window.ScreenCaptureInternal;
 import java.io.OutputStream;
@@ -24,10 +25,20 @@ final class PenCapture {
     private PenCapture() { }
 
     static Bitmap screen(int displayId) {
+        return screen(displayId, null);
+    }
+
+    static Bitmap screen(int displayId, SurfaceControl excludeLayer) {
         try {
             ScreenCaptureInternal.SynchronousScreenCaptureListener listener =
                     ScreenCaptureInternal.createSyncCaptureListener();
-            WindowManagerGlobal.getWindowManagerService().captureDisplay(displayId, null, listener);
+            ScreenCaptureInternal.CaptureArgs captureArgs =
+                    new ScreenCaptureInternal.CaptureArgs.Builder<>()
+                            .setExcludeLayers(excludeLayer == null
+                                    ? null : new SurfaceControl[]{excludeLayer})
+                            .build();
+            WindowManagerGlobal.getWindowManagerService().captureDisplay(
+                    displayId, captureArgs, listener);
             ScreenCaptureInternal.ScreenshotHardwareBuffer buffer = listener.getBuffer();
             if (buffer == null) return null;
             try {
