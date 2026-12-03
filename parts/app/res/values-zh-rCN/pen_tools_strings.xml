@@ -9,6 +9,8 @@
     <string name="pen_magnifier">放大镜</string>
     <string name="pen_remote">遥控器</string>
     <string name="pen_close_tool">关闭</string>
+    <string name="pen_toolbar_drag_to_close">拖到此处关闭悬浮工具栏</string>
+    <string name="pen_toolbar_release_to_close">松开以关闭悬浮工具栏</string>
     <string name="pen_save_image">保存图片</string>
     <string name="pen_save_pdf">保存 PDF</string>
     <string name="pen_share_image">分享图片</string>

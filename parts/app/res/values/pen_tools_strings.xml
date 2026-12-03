@@ -9,6 +9,8 @@
     <string name="pen_magnifier">Magnifying glass</string>
     <string name="pen_remote">Remote control</string>
     <string name="pen_close_tool">Close</string>
+    <string name="pen_toolbar_drag_to_close">Drag here to close the floating toolbar</string>
+    <string name="pen_toolbar_release_to_close">Release to close the floating toolbar</string>
     <string name="pen_save_image">Save image</string>
     <string name="pen_save_pdf">Save PDF</string>
     <string name="pen_share_image">Share image</string>

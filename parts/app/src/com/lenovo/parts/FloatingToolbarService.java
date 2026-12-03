@@ -73,6 +73,9 @@ public final class FloatingToolbarService extends Service {
     private static final int BUBBLE_SIZE_DP = 72;
     private static final int MENU_WIDTH_DP = 264;
     private static final int IDLE_TIMEOUT_MS = 5000;
+    private static final int DISMISS_BAND_DP = 140;
+    private static final int MENU_ONLY_STOP_DELAY_MS = 200;
+    private static final int MENU_ONLY_TIMEOUT_MS = 10000;
     private static final String ACTION_SHOW_TOOLBAR =
             "com.lenovo.parts.action.SHOW_TOOLBAR";
     private static final String POSITION_ANCHOR_SETTING = "malbec_toolbar_anchor";
@@ -90,13 +93,21 @@ public final class FloatingToolbarService extends Service {
     private WindowManager.LayoutParams mMenuParams;
     private FrameLayout mBubbleView;
     private LinearLayout mMenuView;
+    private FrameLayout mDismissScrim;
+    private TextView mDismissLabel;
+    private GradientDrawable mScrimBackground;
     private boolean mMenuOpen = false;
+    private boolean mDismissArmed = false;
+    private boolean mDismissShown = false;
+    private boolean mDestroyed = false;
 
     private int mColorSurface = 0xFF1C1B1F;
     private int mColorAccent = 0xFF7C4DFF;
     private int mColorText = 0xFFFFFFFF;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mMenuOnlyStop = this::stopSelf;
+    private final Runnable mMenuOnlyTimeout = this::closeMenu;
     private final Runnable mFadeRunnable = new Runnable() {
         @Override
         public void run() {
@@ -164,8 +175,12 @@ public final class FloatingToolbarService extends Service {
                 .build();
         startForeground(NOTIFICATION_ID, notification);
 
-        createBubbleView();
+        initBubbleParams();
+        createDismissScrim();
         createMenuView();
+        // The floating bubble is only shown when the toolbar toggle is enabled; without it
+        // the pen button still opens the transient menu, anchored at the saved position.
+        ensureBubble();
 
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -213,7 +228,7 @@ public final class FloatingToolbarService extends Service {
         return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
-    private void createBubbleView() {
+    private void initBubbleParams() {
         int size = dpToPx(BUBBLE_SIZE_DP);
         mBubbleParams = new WindowManager.LayoutParams(
                 size,
@@ -223,7 +238,76 @@ public final class FloatingToolbarService extends Service {
                 PixelFormat.TRANSLUCENT);
         mBubbleParams.gravity = Gravity.TOP | Gravity.START;
         restoreBubblePosition();
+    }
 
+    private void createDismissScrim() {
+        mDismissScrim = new FrameLayout(this);
+        mScrimBackground = new GradientDrawable();
+        float radius = dpToPx(18);
+        mScrimBackground.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
+        mScrimBackground.setColor(applyAlpha(0xFF000000, 110));
+        mDismissScrim.setBackground(mScrimBackground);
+
+        mDismissLabel = new TextView(this);
+        mDismissLabel.setText(R.string.pen_toolbar_drag_to_close);
+        mDismissLabel.setTextColor(mColorText);
+        mDismissLabel.setTextSize(14f);
+        mDismissLabel.setGravity(Gravity.CENTER);
+        mDismissLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mDismissScrim.addView(mDismissLabel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        mDismissScrim.setAlpha(0f);
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dpToPx(DISMISS_BAND_DP),
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+        params.gravity = Gravity.BOTTOM;
+        params.setFitInsetsTypes(0);
+        // Added before the bubble so the bubble stays above the scrim while dragging.
+        mWindowManager.addView(mDismissScrim, PartsOverlayWindows.prepare(params));
+    }
+
+    private void showDismissScrim(boolean show) {
+        if (mDismissScrim == null || mDismissShown == show) return;
+        mDismissShown = show;
+        mDismissScrim.animate().cancel();
+        mDismissScrim.animate()
+                .alpha(show ? 1f : 0f)
+                .setDuration(show ? 120 : 180)
+                .start();
+    }
+
+    private void setDismissArmed(boolean armed) {
+        if (mDismissArmed == armed) return;
+        mDismissArmed = armed;
+        if (mDismissLabel != null) {
+            mDismissLabel.setText(armed
+                    ? R.string.pen_toolbar_release_to_close
+                    : R.string.pen_toolbar_drag_to_close);
+        }
+        if (mScrimBackground != null) {
+            mScrimBackground.setColor(armed
+                    ? applyAlpha(mColorAccent, 190)
+                    : applyAlpha(0xFF000000, 110));
+        }
+    }
+
+    private boolean isInDismissZone() {
+        int size = mBubbleParams.width;
+        return mBubbleParams.y + size / 2
+                >= getDisplayBounds().height() - dpToPx(DISMISS_BAND_DP);
+    }
+
+    private void ensureBubble() {
+        if (mBubbleView != null || !PenMode.isToolbarEnabled()) return;
+        createBubbleView();
+    }
+
+    private void createBubbleView() {
         mBubbleView = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
@@ -266,6 +350,8 @@ public final class FloatingToolbarService extends Service {
                         initialTouchX = event.getRawX();
                         initialTouchY = event.getRawY();
                         isClick = true;
+                        showDismissScrim(false);
+                        setDismissArmed(false);
                         mBubbleView.animate().scaleX(1.08f).scaleY(1.08f).setDuration(100).start();
                         return true;
                     case MotionEvent.ACTION_MOVE:
@@ -275,14 +361,29 @@ public final class FloatingToolbarService extends Service {
                             isClick = false;
                         }
                         updateBubblePosition(initialX + dx, initialY + dy);
+                        if (!isClick) {
+                            showDismissScrim(true);
+                            setDismissArmed(isInDismissZone());
+                        }
                         return true;
                     case MotionEvent.ACTION_UP:
+                        boolean dismiss = !isClick && isInDismissZone();
                         mBubbleView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start();
+                        showDismissScrim(false);
+                        setDismissArmed(false);
                         if (isClick) {
                             toggleMenu();
+                        } else if (dismiss) {
+                            closeMenu();
+                            stopSelf();
                         } else {
                             snapOrFloat();
                         }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        showDismissScrim(false);
+                        setDismissArmed(false);
+                        snapOrFloat();
                         return true;
                 }
                 return false;
@@ -516,6 +617,7 @@ public final class FloatingToolbarService extends Service {
 
     private void openMenu() {
         if (mMenuView == null) return;
+        mHandler.removeCallbacks(mMenuOnlyStop);
         positionMenu();
         if (!mMenuView.isAttachedToWindow()) {
             float direction = mMenuParams.x >= mBubbleParams.x ? 1f : -1f;
@@ -539,9 +641,15 @@ public final class FloatingToolbarService extends Service {
         }
         mMenuOpen = true;
         resetIdleTimer();
+        if (mBubbleView == null) {
+            mHandler.removeCallbacks(mMenuOnlyTimeout);
+            mHandler.postDelayed(mMenuOnlyTimeout, MENU_ONLY_TIMEOUT_MS);
+        }
     }
 
     private void closeMenu() {
+        mHandler.removeCallbacks(mMenuOnlyTimeout);
+        mHandler.removeCallbacks(mMenuOnlyStop);
         if (mMenuView != null && mMenuView.isAttachedToWindow()) {
             float direction = mMenuParams.x >= mBubbleParams.x ? 1f : -1f;
             mMenuView.animate().cancel();
@@ -561,6 +669,9 @@ public final class FloatingToolbarService extends Service {
         }
         mMenuOpen = false;
         resetIdleTimer();
+        if (mBubbleView == null && !mDestroyed) {
+            mHandler.postDelayed(mMenuOnlyStop, MENU_ONLY_STOP_DELAY_MS);
+        }
     }
 
     private void positionMenu() {
@@ -591,6 +702,7 @@ public final class FloatingToolbarService extends Service {
     }
 
     private void resetIdleTimer() {
+        if (mDestroyed) return;
         mHandler.removeCallbacks(mFadeRunnable);
         if (mBubbleView != null) {
             mBubbleView.animate().alpha(1f).setDuration(120).start();
@@ -668,6 +780,7 @@ public final class FloatingToolbarService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        ensureBubble();
         if (intent != null && ACTION_SHOW_TOOLBAR.equals(intent.getAction())) {
             showViews();
             if (!mMenuOpen) {
@@ -685,13 +798,22 @@ public final class FloatingToolbarService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        mDestroyed = true;
         sInstance = null;
         unregisterReceiver(mScreenReceiver);
+        mHandler.removeCallbacks(mFadeRunnable);
+        mHandler.removeCallbacks(mMenuOnlyStop);
+        mHandler.removeCallbacks(mMenuOnlyTimeout);
         closeMenu();
+        if (mMenuView != null && mMenuView.isAttachedToWindow()) {
+            mWindowManager.removeViewImmediate(mMenuView);
+        }
+        if (mDismissScrim != null && mDismissScrim.isAttachedToWindow()) {
+            mWindowManager.removeView(mDismissScrim);
+        }
         if (mBubbleView != null && mBubbleView.isAttachedToWindow()) {
             mWindowManager.removeView(mBubbleView);
         }
-        mHandler.removeCallbacks(mFadeRunnable);
     }
 
     @Override
