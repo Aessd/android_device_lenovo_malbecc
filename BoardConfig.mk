@@ -77,24 +77,11 @@ DEVICE_MANIFEST_FILE += \
 # Kernel
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_RAMDISK_USE_LZ4 := true
-TARGET_NEEDS_DTBOIMAGE := true
-TARGET_FORCE_PREBUILT_KERNEL := true
-TARGET_NO_KERNEL_OVERRIDE := true
-
-BOARD_KERNEL_BASE := 0x00000000
-BOARD_KERNEL_PAGESIZE := 4096
-BOARD_KERNEL_IMAGE_NAME := Image
-
-BOARD_BOOT_HEADER_VERSION := 4
-BOARD_MKBOOTIMG_ARGS := --header_version $(BOARD_BOOT_HEADER_VERSION)
-
-BOARD_INIT_BOOT_HEADER_VERSION := 4
-BOARD_MKBOOTIMG_INIT_ARGS += --header_version $(BOARD_INIT_BOOT_HEADER_VERSION)
 
 BOARD_KERNEL_CMDLINE := \
-    swinfo.fingerprint=$(PRODUCT_DEVICE)-$(PLATFORM_VERSION) \
-    mtdoops.fingerprint=$(PRODUCT_DEVICE)-$(PLATFORM_VERSION) \
-    bootmonitor.fingerprint=$(PRODUCT_DEVICE)-$(PLATFORM_VERSION)
+    printk.devkmsg=on \
+    scsi_mod.scan=sync \
+    firmware_class.path=/vendor/firmware_mnt/image
 
 BOARD_BOOTCONFIG := \
     androidboot.hardware=qcom \
@@ -103,37 +90,93 @@ BOARD_BOOTCONFIG := \
     androidboot.load_modules_parallel=true \
     androidboot.hypervisor.protected_vm.supported=true \
     androidboot.vendor.qspa=true \
-    androidboot.init_fatal_reboot_target=recovery
+    androidboot.init_fatal_reboot_target=recovery \
+    sysctl.kernel.firmware_config.force_sysfs_fallback=1
 
-PREBUILT_PATH := $(DEVICE_PATH)-kernel
-TARGET_PREBUILT_KERNEL := $(PREBUILT_PATH)/images/kernel
+BOARD_KERNEL_IMAGE_NAME := Image
+BOARD_KERNEL_PAGESIZE := 4096
+BOARD_KERNEL_BASE := 0x00000000
+TARGET_KERNEL_VERSION := 6.6
+BOARD_USES_GENERIC_KERNEL_IMAGE := true
 
-TARGET_PREBUILT_KERNEL_HEADERS := $(PREBUILT_PATH)/kernel-headers/kernel-uapi-headers.tar.gz
-TARGET_BOARD_KERNEL_HEADERS := kernel/lenovo/malbec/kernel-headers
+BOARD_BOOT_HEADER_VERSION := 4
+BOARD_MKBOOTIMG_ARGS := --header_version $(BOARD_BOOT_HEADER_VERSION)
+
+BOARD_INIT_BOOT_HEADER_VERSION := 4
+BOARD_MKBOOTIMG_INIT_ARGS += --header_version $(BOARD_INIT_BOOT_HEADER_VERSION)
+
+TARGET_KERNEL_SOURCE := kernel/lenovo/malbec
+TARGET_KERNEL_CONFIG := \
+    gki_defconfig \
+    vendor/malbec_perf.config \
+    vendor/malbec_consolidate.config
+
+# Kernel modules
+BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE += $(TARGET_KERNEL_SOURCE)/modules.vendor_blocklist.msm.malbec
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_BLOCKLIST_FILE += $(BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE)
+
+BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(strip $(shell sed 's/#.*$$//;/^$$/d' $(DEVICE_PATH)/kernel/modules.load.system_dlkm))
+
+BOARD_VENDOR_KERNEL_MODULES_LOAD := \
+    $(strip $(shell sed 's/#.*$$//;/^$$/d' $(DEVICE_PATH)/kernel/modules.load.vendor_dlkm))
+
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell sed 's/#.*$$//;/^$$/d' $(DEVICE_PATH)/kernel/modules.load.vendor_boot))
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := \
+    $(strip $(shell sed 's/#.*$$//;/^$$/d' $(DEVICE_PATH)/kernel/modules.load.recovery))
+
+BOOT_KERNEL_MODULES += \
+    $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD) \
+    $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD)
+
+TARGET_AUTO_COLLECT_KERNEL_MODULE_DEPS := true
+
+PREBUILT_PATH := $(DEVICE_PATH)/kernel
 BOARD_PREBUILT_DTBIMAGE_DIR := $(PREBUILT_PATH)/images/dtbs/
 BOARD_PREBUILT_DTBOIMAGE := $(PREBUILT_PATH)/images/dtbo.img
 
-PRODUCT_COPY_FILES += \
-    $(TARGET_PREBUILT_KERNEL):kernel
+SYSTEM_KERNEL_MODULES := \
+    $(BOARD_SYSTEM_KERNEL_MODULES_LOAD) \
+    $(strip $(shell sed 's/#.*$$//;/^$$/d' $(DEVICE_PATH)/kernel/modules.kunit))
 
-GKI_VERSION := 6.6.127-android15-8-ga8edae281283-ab15790107-4k
-DLKM_MODULES_PATH := $(PREBUILT_PATH)/modules/vendor_dlkm
-RAMDISK_MODULES_PATH := $(PREBUILT_PATH)/modules/vendor_boot
-SYSTEM_DLKM_MODULES_PATH := $(PREBUILT_PATH)/modules/system_dlkm
+TARGET_KERNEL_EXT_MODULE_ROOT := kernel/lenovo/sm8735-modules
+TARGET_KERNEL_EXT_MODULES := \
+    qcom/opensource/mmrm-driver \
+    qcom/opensource/mm-drivers/hw_fence \
+    qcom/opensource/mm-drivers/msm_ext_display \
+    qcom/opensource/mm-drivers/sync_fence \
+    qcom/opensource/audio-kernel \
+    qcom/opensource/securemsm-kernel \
+    qcom/opensource/synx-kernel \
+    qcom/opensource/camera-kernel \
+    qcom/opensource/data-kernel/drivers/smem-mailbox \
+    qcom/opensource/datarmnet-ext/mem \
+    qcom/opensource/dataipa/drivers/platform/msm \
+    qcom/opensource/datarmnet/core \
+    qcom/opensource/datarmnet-ext/aps \
+    qcom/opensource/datarmnet-ext/offload \
+    qcom/opensource/datarmnet-ext/perf \
+    qcom/opensource/datarmnet-ext/perf_tether \
+    qcom/opensource/datarmnet-ext/sch \
+    qcom/opensource/datarmnet-ext/shs \
+    qcom/opensource/datarmnet-ext/wlan \
+    qcom/opensource/display-drivers/msm \
+    qcom/opensource/dsp-kernel \
+    qcom/opensource/eva-kernel \
+    qcom/opensource/fingerprint \
+    qcom/opensource/graphics-kernel \
+    qcom/opensource/spu-kernel \
+    qcom/opensource/video-driver \
+    qcom/opensource/wlan/platform \
+    qcom/opensource/wlan/qcacld-3.0/.wcn7750 \
+    qcom/opensource/bt-kernel \
+    qcom/opensource/touch-drivers \
+    qcom/opensource/data-eth/drivers/r8125 \
+    nxp/opensource/driver \
+    st/opensource/driver \
+    st/opensource/eSE-driver
 
-PRODUCT_COPY_FILES += \
-    $(DLKM_MODULES_PATH)/system_dlkm.modules.blocklist:$(TARGET_COPY_OUT_VENDOR_DLKM)/lib/modules/system_dlkm.modules.blocklist
-
-BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(DLKM_MODULES_PATH)/*.ko)
-BOARD_VENDOR_KERNEL_MODULES_LOAD := $(patsubst %,$(DLKM_MODULES_PATH)/%,$(shell cat $(DLKM_MODULES_PATH)/modules.load 2>/dev/null))
-BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE := $(DLKM_MODULES_PATH)/modules.blocklist
-
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(wildcard $(RAMDISK_MODULES_PATH)/*.ko)
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(patsubst %,$(RAMDISK_MODULES_PATH)/%,$(shell cat $(RAMDISK_MODULES_PATH)/modules.load 2>/dev/null))
-BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD  := $(patsubst %,$(RAMDISK_MODULES_PATH)/%,$(shell cat $(RAMDISK_MODULES_PATH)/modules.load.recovery 2>/dev/null))
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_BLOCKLIST_FILE := $(RAMDISK_MODULES_PATH)/modules.blocklist
-BOARD_SYSTEM_KERNEL_MODULES := $(wildcard $(SYSTEM_DLKM_MODULES_PATH)/*.ko)
-BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(BOARD_SYSTEM_KERNEL_MODULES)
+TARGET_KERNEL_EXT_MODULES += \
+    motorola/drivers/zram_ext
 
 # Partitions
 ifneq ($(BUILD_WITH_GAPPS),true)
