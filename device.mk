@@ -348,8 +348,8 @@ PRODUCT_PACKAGES += \
 # Touchscreen (Novatek NT36536E, active pen supported)
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml \
-    vendor/lenovo/malbec/proprietary/vendor/firmware/boe_novatek_ts_fw.bin:recovery/root/system/etc/firmware/boe_novatek_ts_fw.bin \
-    vendor/lenovo/malbec/proprietary/vendor/firmware/csot_novatek_ts_fw.bin:recovery/root/system/etc/firmware/csot_novatek_ts_fw.bin
+    vendor/lenovo/malbecc/proprietary/vendor/firmware/boe_novatek_ts_fw.bin:recovery/root/system/etc/firmware/boe_novatek_ts_fw.bin \
+    vendor/lenovo/malbecc/proprietary/vendor/firmware/csot_novatek_ts_fw.bin:recovery/root/system/etc/firmware/csot_novatek_ts_fw.bin
 
 # LenovoParts
 PRODUCT_PACKAGES += \
@@ -422,4 +422,4 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.wifi.aware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.aware.xml
 
 # Vendor
-$(call inherit-product, vendor/lenovo/malbec/malbec-vendor.mk)
+$(call inherit-product, vendor/lenovo/malbecc/malbecc-vendor.mk)

@@ -11,7 +11,7 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/large_screen_common.mk)
 TARGET_NO_TELEPHONY := true
 
 # Inherit from malbec device
-$(call inherit-product, device/lenovo/malbec/device.mk)
+$(call inherit-product, device/lenovo/malbecc/device.mk)
 
 # Device type
 # Select from phone, tablet, or foldable.
@@ -31,8 +31,8 @@ PRODUCT_PACKAGES += \
     qti-telephony-utils \
     qti_telephony_utils.xml
 
-PRODUCT_NAME := uwu_malbec
-PRODUCT_DEVICE := malbec
+PRODUCT_NAME := uwu_malbecc
+PRODUCT_DEVICE := malbecc
 PRODUCT_MANUFACTURER := Lenovo
 PRODUCT_BRAND := Lenovo
 PRODUCT_MODEL := TB376FC
@@ -40,8 +40,8 @@ PRODUCT_MODEL := TB376FC
 TARGET_SCREEN_WIDTH := 2190
 TARGET_CALL_RECORDING_SUPPORTED := false
 
-PRODUCT_SYSTEM_NAME := malbec
-PRODUCT_SYSTEM_DEVICE := malbec
+PRODUCT_SYSTEM_NAME := malbecc
+PRODUCT_SYSTEM_DEVICE := malbecc
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
     BuildDesc="TB376FC-user 16 BQ2A.250610.001-BP2A.250605.031.A3 2.0.10.485_261028 release-keys" \

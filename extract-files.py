@@ -30,7 +30,7 @@ namespace_imports = [
     "vendor/qcom/opensource/commonsys-intf/display",
     "vendor/qcom/opensource/dataservices",
     "vendor/qcom/opensource/display",
-    "device/lenovo/malbec",
+    "device/lenovo/malbecc",
 ]
 
 
@@ -240,7 +240,7 @@ blob_fixups: blob_fixups_user_type = {
 }  # fmt: skip
 
 module = ExtractUtilsModule(
-    'malbec',
+    'malbecc',
     'lenovo',
     blob_fixups=blob_fixups,
     lib_fixups=lib_fixups,
