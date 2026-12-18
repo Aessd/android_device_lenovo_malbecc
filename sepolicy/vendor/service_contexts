@@ -24,3 +24,6 @@ vendor.lenovo.hardware.pen.IPen/default u:object_r:hal_pen_service:s0
 # Mlipay
 
 # Touchfeature
+
+# Diag
+vendor.qti.diaghal.Idiag/default u:object_r:vendor_hal_diaghal_service:s0
