@@ -1,0 +1,6 @@
+# The Qualcomm qms policy only grants vendor_qms_prop read to the qms child
+# domains in userdebug_or_eng(), but the production qms service reads it on
+# user builds as well.
+get_prop(vendor_qms_0, vendor_qms_prop)
+get_prop(vendor_qms_1, vendor_qms_prop)
+get_prop(vendor_qms_2, vendor_qms_prop)
