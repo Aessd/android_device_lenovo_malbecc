@@ -80,8 +80,7 @@ BOARD_RAMDISK_USE_LZ4 := true
 
 BOARD_KERNEL_CMDLINE := \
     printk.devkmsg=on \
-    scsi_mod.scan=sync \
-    firmware_class.path=/vendor/firmware_mnt/image
+    scsi_mod.scan=sync
 
 BOARD_BOOTCONFIG := \
     androidboot.hardware=qcom \
