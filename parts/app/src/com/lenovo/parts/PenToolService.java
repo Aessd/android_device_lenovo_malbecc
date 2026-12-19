@@ -27,14 +27,18 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.RemoteException;
 import android.view.Display;
 import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.SurfaceControl;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 import android.view.View;
-import android.view.ViewRootImpl;
 import android.view.WindowManager;
+import android.view.WindowManagerGlobal;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -49,13 +53,21 @@ public final class PenToolService extends Service implements PenActionRouter.Too
     private WindowManager mWindows;
     private ToolView mView;
     private LinearLayout mBar;
+    private SurfaceView mMirrorView;
+    private WindowManager.LayoutParams mMirrorParams;
+    private SurfaceControl mMirrorSurface;
+    private final Rect mMirrorSource = new Rect();
+    private final Rect mMirrorDest = new Rect();
+    private final Rect mMirrorApplied = new Rect();
+    private boolean mMirrorVisible;
+    private int mMirrorSize;
+    private int mDisplayWidth, mDisplayHeight;
     private Bitmap mBackground;
     private int mMode;
     private int mSession;
-    private boolean mClosed, mCapturePending;
+    private boolean mClosed;
     private boolean mExporting;
     private float mX = -1000, mY = -1000;
-    private long mCaptureAt;
     private final RectF mSelection = new RectF();
     private float mStartX, mStartY;
     private final BroadcastReceiver mScreen = new BroadcastReceiver() {
@@ -83,10 +95,9 @@ public final class PenToolService extends Service implements PenActionRouter.Too
         mSession++;
         clearWindows();
         mClosed = false;
-        mCapturePending = mExporting = false;
+        mExporting = false;
         mSelection.setEmpty();
         mX = mY = -1000;
-        mCaptureAt = 0;
         mMode = intent.getIntExtra(MODE, 0);
         if (mMode != POINTER && mMode != MAGNIFIER && mMode != CROP) { close(); return START_NOT_STICKY; }
         PenActionRouter.get(this).setTool(this);
@@ -103,14 +114,18 @@ public final class PenToolService extends Service implements PenActionRouter.Too
             mBackground = PenCapture.screen(Display.DEFAULT_DISPLAY);
             if (mBackground == null) { fail(); return; }
         }
-        mView = new ToolView();
-        WindowManager.LayoutParams scene = new WindowManager.LayoutParams(-1, -1,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | (mMode == CROP ? 0 : WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE), PixelFormat.TRANSLUCENT);
-        scene.gravity = Gravity.TOP | Gravity.LEFT;
-        scene.setFitInsetsTypes(0);
-        mWindows.addView(mView, PartsOverlayWindows.prepare(scene));
+        if (mMode == MAGNIFIER) {
+            showMagnifier();
+        } else {
+            mView = new ToolView();
+            WindowManager.LayoutParams scene = new WindowManager.LayoutParams(-1, -1,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | (mMode == CROP ? 0 : WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE), PixelFormat.TRANSLUCENT);
+            scene.gravity = Gravity.TOP | Gravity.LEFT;
+            scene.setFitInsetsTypes(0);
+            mWindows.addView(mView, PartsOverlayWindows.prepare(scene));
+        }
         mBar = new LinearLayout(this);
         mBar.setBackgroundColor(0xee202024);
         if (mMode == CROP) {
@@ -126,6 +141,133 @@ public final class PenToolService extends Service implements PenActionRouter.Too
         mWindows.addView(mBar, PartsOverlayWindows.prepare(bar));
     }
 
+    private void showMagnifier() {
+        Rect bounds = mWindows.getCurrentWindowMetrics().getBounds();
+        mDisplayWidth = bounds.width();
+        mDisplayHeight = bounds.height();
+        mMirrorSize = dp(140);
+        mMirrorView = new SurfaceView(this);
+        mMirrorView.getHolder().addCallback(mMirrorCallback);
+        mMirrorView.getHolder().setFormat(PixelFormat.RGBA_8888);
+        mMirrorParams = new WindowManager.LayoutParams(mMirrorSize, mMirrorSize,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_MAGNIFICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+        mMirrorParams.gravity = Gravity.TOP | Gravity.LEFT;
+        mMirrorParams.setFitInsetsTypes(0);
+        mMirrorParams.alpha = 0f;
+        mMirrorParams.x = -mMirrorSize;
+        mMirrorParams.y = -mMirrorSize;
+        mMirrorParams.setTitle("Pen magnifier");
+        mWindows.addView(mMirrorView, PartsOverlayWindows.prepare(mMirrorParams));
+    }
+
+    private final SurfaceHolder.Callback mMirrorCallback = new SurfaceHolder.Callback() {
+        @Override public void surfaceCreated(SurfaceHolder holder) { createMirror(); }
+        @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) { }
+        @Override public void surfaceDestroyed(SurfaceHolder holder) { destroyMirror(); }
+    };
+
+    private void createMirror() {
+        if (mMirrorSurface != null || mMirrorView == null) return;
+        SurfaceControl mirror = new SurfaceControl();
+        try {
+            if (!WindowManagerGlobal.getWindowManagerService().mirrorDisplay(
+                    Display.DEFAULT_DISPLAY, mirror) || !mirror.isValid()) {
+                mirror.release();
+                fail();
+                return;
+            }
+        } catch (RemoteException | RuntimeException e) {
+            try { mirror.release(); } catch (RuntimeException ignored) { }
+            fail();
+            return;
+        }
+        SurfaceControl surfaceView = mMirrorView.getSurfaceControl();
+        if (surfaceView == null || !surfaceView.isValid()) {
+            mirror.release();
+            return;
+        }
+        SurfaceControl.Transaction tx = new SurfaceControl.Transaction();
+        tx.reparent(mirror, surfaceView);
+        mMirrorSurface = mirror;
+        mMirrorApplied.setEmpty();
+        mMirrorVisible = false;
+        applyMirrorGeometry(tx);
+        tx.apply();
+        updateMagnifierWindow();
+    }
+
+    private void destroyMirror() {
+        SurfaceControl mirror = mMirrorSurface;
+        mMirrorSurface = null;
+        mMirrorVisible = false;
+        mMirrorApplied.setEmpty();
+        if (mirror == null) return;
+        try {
+            new SurfaceControl.Transaction().remove(mirror).apply();
+        } catch (RuntimeException ignored) { }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applyMirrorGeometry(SurfaceControl.Transaction tx) {
+        if (mMirrorSurface == null) return;
+        boolean visible = mX >= 0 && mY >= 0 && mDisplayWidth > 0 && mDisplayHeight > 0;
+        if (!visible) {
+            tx.setVisibility(mMirrorSurface, false);
+            mMirrorVisible = false;
+            return;
+        }
+        int radius = dp(38);
+        int cx = Math.max(radius, Math.min((int) mX, mDisplayWidth - radius));
+        int cy = Math.max(radius, Math.min((int) mY, mDisplayHeight - radius));
+        mMirrorSource.set(cx - radius, cy - radius, cx + radius, cy + radius);
+        mMirrorDest.set(0, 0, mMirrorSize, mMirrorSize);
+        tx.setGeometry(mMirrorSurface, mMirrorSource, mMirrorDest, Surface.ROTATION_0);
+        tx.setVisibility(mMirrorSurface, true);
+        mMirrorVisible = true;
+        mMirrorApplied.set(mMirrorSource);
+    }
+
+    private void updateMirrorGeometry() {
+        if (mMirrorSurface == null) return;
+        boolean visible = mX >= 0 && mY >= 0 && mDisplayWidth > 0 && mDisplayHeight > 0;
+        if (visible) {
+            int radius = dp(38);
+            int cx = Math.max(radius, Math.min((int) mX, mDisplayWidth - radius));
+            int cy = Math.max(radius, Math.min((int) mY, mDisplayHeight - radius));
+            mMirrorSource.set(cx - radius, cy - radius, cx + radius, cy + radius);
+            if (mMirrorVisible && mMirrorApplied.equals(mMirrorSource)) return;
+        } else if (!mMirrorVisible) {
+            return;
+        }
+        SurfaceControl.Transaction tx = new SurfaceControl.Transaction();
+        applyMirrorGeometry(tx);
+        tx.apply();
+    }
+
+    private void updateMagnifierWindow() {
+        if (mMirrorView == null || mMirrorParams == null) return;
+        boolean visible = mX >= 0 && mY >= 0 && mDisplayWidth > 0 && mDisplayHeight > 0;
+        float alpha = visible ? 1f : 0f;
+        int x = mMirrorParams.x, y = mMirrorParams.y;
+        if (visible) {
+            int size = mMirrorSize;
+            x = Math.max(0, Math.min((int) mX + dp(28), mDisplayWidth - size));
+            y = Math.max(0, Math.min((int) mY - size - dp(24), mDisplayHeight - size));
+        }
+        if (mMirrorParams.alpha == alpha && (!visible
+                || (mMirrorParams.x == x && mMirrorParams.y == y))) return;
+        mMirrorParams.alpha = alpha;
+        if (visible) {
+            mMirrorParams.x = x;
+            mMirrorParams.y = y;
+        }
+        try {
+            mWindows.updateViewLayout(mMirrorView, mMirrorParams);
+        } catch (RuntimeException ignored) { }
+    }
+
     private void button(int title, Runnable action) {
         Button button = new Button(this);
         button.setText(title);
@@ -134,39 +276,24 @@ public final class PenToolService extends Service implements PenActionRouter.Too
     }
 
     @Override public boolean onStylus(PenStylusState state) {
-        if (mClosed || mView == null || state.displayId != Display.DEFAULT_DISPLAY || mMode == CROP) return false;
+        if (mClosed || state.displayId != Display.DEFAULT_DISPLAY || mMode == CROP) return false;
+        if (mMode == MAGNIFIER ? mMirrorView == null : mView == null) return false;
+        if (mBar == null) return false;
         int[] location = new int[2];
         mBar.getLocationOnScreen(location);
         if (state.x >= location[0] && state.x <= location[0] + mBar.getWidth()
                 && state.y >= location[1] && state.y <= location[1] + mBar.getHeight()) return false;
         mX = state.x;
         mY = state.y;
-        if (state.action == MotionEvent.ACTION_HOVER_EXIT || state.action == MotionEvent.ACTION_CANCEL) mX = -1000;
-        if (mMode == MAGNIFIER && !mCapturePending && state.eventTime - mCaptureAt >= 100) {
-            mCaptureAt = state.eventTime;
-            mCapturePending = true;
-            final int session = mSession;
-            final ToolView view = mView;
-            // Exclude our own overlay layer instead of hiding the view: hiding it for every
-            // capture made the magnifier blink and blocked the main thread with the screenshot.
-            ViewRootImpl root = view.getViewRootImpl();
-            final SurfaceControl excluded = root == null ? null : root.getSurfaceControl();
-            mIo.execute(() -> {
-                Bitmap bitmap = PenCapture.screen(Display.DEFAULT_DISPLAY, excluded);
-                mHandler.post(() -> {
-                    if (mClosed || session != mSession) {
-                        if (bitmap != null) bitmap.recycle();
-                        return;
-                    }
-                    if (bitmap == null) { mCapturePending = false; fail(); return; }
-                    if (mBackground != null) mBackground.recycle();
-                    mBackground = bitmap;
-                    mCapturePending = false;
-                    view.invalidate();
-                });
-            });
+        if (state.action == MotionEvent.ACTION_HOVER_EXIT || state.action == MotionEvent.ACTION_CANCEL) {
+            mX = mY = -1000;
         }
-        mView.invalidate();
+        if (mMode == MAGNIFIER) {
+            updateMagnifierWindow();
+            updateMirrorGeometry();
+        } else {
+            mView.invalidate();
+        }
         return true;
     }
 
@@ -215,6 +342,13 @@ public final class PenToolService extends Service implements PenActionRouter.Too
     private void clearWindows() {
         if (mView != null && mView.isAttachedToWindow()) mWindows.removeViewImmediate(mView);
         if (mBar != null && mBar.isAttachedToWindow()) mWindows.removeViewImmediate(mBar);
+        if (mMirrorView != null) {
+            mMirrorView.getHolder().removeCallback(mMirrorCallback);
+            destroyMirror();
+            if (mMirrorView.isAttachedToWindow()) mWindows.removeViewImmediate(mMirrorView);
+            mMirrorView = null;
+        }
+        mMirrorParams = null;
         mView = null;
         mBar = null;
         if (mBackground != null) mBackground.recycle();
@@ -249,14 +383,6 @@ public final class PenToolService extends Service implements PenActionRouter.Too
             } else if (mMode == POINTER) {
                 mPaint.setColor(0xcfff3040);
                 canvas.drawCircle(mX, mY, dp(9), mPaint);
-            } else if (mMode == MAGNIFIER && mBackground != null && mX >= 0) {
-                int radius = dp(38), size = dp(140);
-                int cx = Math.max(radius, Math.min((int) mX, mBackground.getWidth() - radius));
-                int cy = Math.max(radius, Math.min((int) mY, mBackground.getHeight() - radius));
-                Rect source = new Rect(cx - radius, cy - radius, cx + radius, cy + radius);
-                float x = Math.max(0, Math.min(mX + dp(28), getWidth() - size));
-                float y = Math.max(0, Math.min(mY - size - dp(24), getHeight() - size));
-                canvas.drawBitmap(mBackground, source, new RectF(x, y, x + size, y + size), mPaint);
             }
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
